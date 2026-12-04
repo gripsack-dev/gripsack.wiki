@@ -1,6 +1,6 @@
 # FAQ
 
-> Answers describe Gripsack 0.7, which is in development. The last release is 0.63.0.
+> Answers describe Gripsack 1.0, which is in development. The last release is 0.63.0.
 
 ## What is Gripsack for?
 
@@ -8,7 +8,7 @@ Two uses of one small file. A `gripsack.toml` in a repository is a project: `gri
 
 ## What is it not for?
 
-It is not an operating-system package manager: keep apt, dnf or pacman for the OS. Since 0.7 it also does not run services, schedule jobs, run tasks, install PyPI packages, keep secrets or evaluate code. Those are done with Compose, systemd, `just` or `make`, `uv`, `sops` or `age`, and a generator of your choice. [Outside Gripsack](https://gripsack.dev/outside.html) has a recipe for each.
+It is not an operating-system package manager: keep apt, dnf or pacman for the OS. Since 1.0 it also does not run services, schedule jobs, run tasks, install PyPI packages, keep secrets or evaluate code. Those are done with Compose, systemd, `just` or `make`, `uv`, `sops` or `age`, and a generator of your choice. [Outside Gripsack](https://gripsack.dev/outside.html) has a recipe for each.
 
 ## Which platforms?
 
@@ -76,7 +76,7 @@ In plain bash, put `PS1='${GRIPSACK_SHELL:+($GRIPSACK_SHELL) }'"$PS1"` in `~/.ba
 
 ## Does Gripsack check my configuration files?
 
-No. File checks and configuration linters are gone in 0.7. Validate a file with the application's own checker before you commit it, in a `just check` recipe run through `grip run`, or as a Git pre-commit hook. [Validating configs](Validating-configs) has the recipes.
+No. File checks and configuration linters are gone in 1.0. Validate a file with the application's own checker before you commit it, in a `just check` recipe run through `grip run`, or as a Git pre-commit hook. [Validating configs](Validating-configs) has the recipes.
 
 ## Where do versions live?
 
@@ -88,11 +88,11 @@ A project is any directory with a `gripsack.toml`, found by walking up from wher
 
 ## What happens to a file I edit after it was deployed?
 
-It depends on its mode. A `link` (the default) points at read-only content, so you edit the source in your repository and apply. A `copy` is a real file: Gripsack notices the edit and leaves it alone on apply and on rollback. To keep the edit, copy it back into `home/` and apply (`grip adopt PATH` does this from 0.7.1). A `block` owns only the text between its markers. A file holds one Gripsack block, whichever environment is applied.
+It depends on its mode. A `link` (the default) points at read-only content, so you edit the source in your repository and apply. A `copy` is a real file: Gripsack notices the edit and leaves it alone on apply and on rollback. To keep the edit, copy it back into `home/` and apply (`grip adopt PATH` does this from 1.1). A `block` owns only the text between its markers. A file holds one Gripsack block, whichever environment is applied.
 
 ## Something already exists at a destination. What now?
 
-If it has the same content as the source, it is simply taken into management. Otherwise `grip plan` marks it as refused and `grip apply` stops before changing anything. Either copy your version into `home/` (`grip adopt PATH` does this from 0.7.1), or run `grip apply --take-over PATH`: the source wins, and your version is kept and comes back if you roll back or stop managing the path.
+If it has the same content as the source, it is simply taken into management. Otherwise `grip plan` marks it as refused and `grip apply` stops before changing anything. Either copy your version into `home/` (`grip adopt PATH` does this from 1.1), or run `grip apply --take-over PATH`: the source wins, and your version is kept and comes back if you roll back or stop managing the path.
 
 ## Does rollback undo everything?
 
@@ -100,7 +100,7 @@ It returns managed files and command links to what a kept generation recorded. L
 
 ## What does "proved" mean here?
 
-The rules that decide what may be written or deleted are a small, dependency-free Rust crate, translated to Lean 4 and checked on every release. In 0.7.0 the managed-block splice, garbage-collection retention and generation numbering are proved, and the per-destination decision table is checked by exhaustive enumeration. The proof of the whole deployment model (old-or-new, recovery, nothing silently lost) is planned for 0.7.4. The filesystem driver, the CLI, the lock and inference are tested, not proved. [Guarantees](Guarantees) states each part precisely.
+The rules that decide what may be written or deleted are a small, dependency-free Rust crate, translated to Lean 4 and checked on every release. In 1.0.0 the managed-block splice, garbage-collection retention and generation numbering are proved, and the per-destination decision table is checked by exhaustive enumeration. The proof of the whole deployment model (old-or-new, recovery, nothing silently lost) is planned for 1.4. The filesystem driver, the CLI, the lock and inference are tested, not proved. [Guarantees](Guarantees) states each part precisely.
 
 ## Does Gripsack need root, a daemon or Docker?
 
@@ -112,4 +112,4 @@ Copies and blocks stay where they are. Links in your home directory point into G
 
 ## I used 0.6x. How do I upgrade?
 
-You start fresh. See [Migrating to 0.7](Migrating-to-0.7).
+You start fresh. See [Migrating to 1.0](Migrating-to-1.0).

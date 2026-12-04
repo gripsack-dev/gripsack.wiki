@@ -2,7 +2,7 @@
 
 Where Gripsack keeps things, the knobs it has and what to do when something is stuck.
 
-> Written for Gripsack 0.7, which is in development, from the accepted [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491) and, for network and logs, the behaviour of 0.63. Details marked *(check)* depend on the final 0.7 implementation.
+> Written for Gripsack 1.0, which is in development, from the accepted [1.0 RFC](https://github.com/gripsack-dev/gripsack/pull/491) and, for network and logs, the behaviour of 0.63. Details marked *(check)* depend on the final 1.0 implementation.
 
 ## State on disk
 
@@ -16,7 +16,7 @@ Inside the state directory:
 
 | Path | Holds |
 |---|---|
-| `format` | `1`. State without it predates 0.7 and is refused with one message: move the directory away and apply again |
+| `format` | `1`. State without it predates 1.0 and is refused with one message: move the directory away and apply again |
 | `store/` | Immutable objects named by SHA-256: tool trees, file contents, and files Gripsack displaced |
 | `generations/N/manifest` | Every destination of generation N with its mode, digest, executable bit and what it displaced; the generation's tools, hooks, environment name and download mirrors |
 | `generations/N/home/`, `bin/`, `session/` | Links into the store, derived from the manifest |
@@ -39,7 +39,7 @@ Deleting the state directory loses the rollback history and the displaced files,
 
 `[defaults] libc` (`"musl"` or `"gnu"`, default `"musl"`) sets which kind of release file is preferred for the whole file. It only matters when a tool is locked.
 
-Download, archive and concurrency limits are not in the file, because a cloned project must not be able to raise them. They are `GRIPSACK_*` environment variables *(check: the names are fixed with the 0.7.0 release)*. Limits fail closed: exceeding one aborts that tool and publishes nothing.
+Download, archive and concurrency limits are not in the file, because a cloned project must not be able to raise them. They are `GRIPSACK_*` environment variables *(check: the names are fixed with the 1.0.0 release)*. Limits fail closed: exceeding one aborts that tool and publishes nothing.
 
 ## Network
 
@@ -104,7 +104,7 @@ waiting for the gripsack lock (held by pid 4242: grip update)…
 - **Interrupted or refused before commit**: nothing outside the state directory has changed. Run the command again.
 - **Interrupted after commit**: the new generation is current. The next `grip` command finishes converging it; converging twice changes nothing. `grip rollback` is available afterwards.
 
-There is no journal to keep or clear. A destination that holds something Gripsack does not recognise is left as it is and reported as drift. You then choose: leave it, make your version the source (`grip adopt PATH`, from 0.7.1), or `grip apply --take-over PATH`, which keeps your version in the store and puts it back on rollback.
+There is no journal to keep or clear. A destination that holds something Gripsack does not recognise is left as it is and reported as drift. You then choose: leave it, make your version the source (`grip adopt PATH`, from 1.1), or `grip apply --take-over PATH`, which keeps your version in the store and puts it back on rollback.
 
 A destination on a filesystem without atomic rename, such as a Windows drive mounted in WSL2, is deployed on a best-effort basis, and `grip status` says so.
 
@@ -122,5 +122,5 @@ A hook runs after the new generation is current, when the hook is new or its scr
 ## Diagnosing
 
 - `grip check` validates the file and the lock offline, for every environment, and points at the offending line. It does not look inside your configuration files: see [Validating configs](Validating-configs).
-- `grip status` shows the home generation and the lock at a glance; `grip status PATH` says who owns a deployed path. Per-destination drift arrives in 0.7.3.
+- `grip status` shows the home generation and the lock at a glance; `grip status PATH` says who owns a deployed path. Per-destination drift arrives in 1.3.
 - `grip doctor` checks the installation.

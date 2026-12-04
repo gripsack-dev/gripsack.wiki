@@ -1,7 +1,7 @@
 **[Gripsack wiki](Home)**
 
 - [Changelog](Changelog)
-- [Migrating to 0.7](Migrating-to-0.7)
+- [Migrating to 1.0](Migrating-to-1.0)
 - [FAQ](FAQ)
 - [Multiple machines](Multiple-machines)
 - [Validating configs](Validating-configs)

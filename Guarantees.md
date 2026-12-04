@@ -2,7 +2,7 @@
 
 Gripsack changes files you care about. This page says what protects them: what is proved, what is tested, what is assumed and what is not claimed. If a sentence here is not true of the released code, that is a bug.
 
-> Written for Gripsack 0.7, which is in development, from the deployment model of the accepted [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491). 0.7 replaces the undo journal of 0.6x with a smaller model, so this page differs from the 0.63 documentation. Where a proof is planned and not yet done, it says so.
+> Written for Gripsack 1.0, which is in development, from the deployment model of the accepted [1.0 RFC](https://github.com/gripsack-dev/gripsack/pull/491). 1.0 replaces the undo journal of 0.6x with a smaller model, so this page differs from the 0.63 documentation. Where a proof is planned and not yet done, it says so.
 
 ## The idea
 
@@ -40,14 +40,14 @@ The release gate uses [Charon and Aeneas](https://github.com/AeneasVerif/aeneas)
 
 Four pure functions are the production code under proof: the decision table above, the managed-block splice, the retained set and deletion set of garbage collection, and generation numbering.
 
-In 0.7.0:
+In 1.0.0:
 
 - **Managed blocks: proved.** Installing or removing a block leaves every byte outside its markers unchanged.
 - **Garbage collection: proved** relative to the list of roots it is given. `grip gc` deletes no object that a kept generation, a displaced entry of one, or a listed running `grip run` or `grip shell` needs. Gathering that list is tested.
 - **Generation numbering: proved.** "Generation 7" means one thing forever.
 - **The decision table: checked by exhaustive enumeration**, not yet by proof.
 
-Planned for 0.7.4 ([#490](https://github.com/gripsack-dev/gripsack/issues/490)), without changing behaviour: a closed Lean model that contains the user and the crash as operations, and these theorems over every interleaving of apply, rollback, `gc`, edits by you or any application, and crashes:
+Planned for 1.4 ([#490](https://github.com/gripsack-dev/gripsack/issues/490)), without changing behaviour: a closed Lean model that contains the user and the crash as operations, and these theorems over every interleaving of apply, rollback, `gc`, edits by you or any application, and crashes:
 
 | | Statement |
 |---|---|
@@ -88,7 +88,7 @@ Deleting the state directory loses the rollback history and the displaced files,
 
 ## Further reading
 
-- The [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491): deployment model, Lean model, and what was removed from the kernel
+- The [1.0 RFC](https://github.com/gripsack-dev/gripsack/pull/491): deployment model, Lean model, and what was removed from the kernel
 - [Verified foundation RFC](https://github.com/gripsack-dev/gripsack/blob/main/docs/rfcs/2026-11-08-verified-foundation.md): the rings, toolchain and gate, which stay
 - [Proof sources](https://github.com/gripsack-dev/gripsack/tree/main/proofs)
 - [Operations](Operations) for what to do after an interrupted apply

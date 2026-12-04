@@ -1,6 +1,6 @@
 # Changelog, 0.50 to 0.63
 
-The release summaries that used to be on gripsack.dev, kept for reference. These releases were configured with `gripsack.ts` and the TypeScript SDK, and most of what they describe (tasks, services, schedules, package sharing, the SDK itself) was removed in 0.7. See the [current changelog](Changelog) and [Migrating to 0.7](Migrating-to-0.7).
+The release summaries that used to be on gripsack.dev, kept for reference. These releases were configured with `gripsack.ts` and the TypeScript SDK, and most of what they describe (tasks, services, schedules, package sharing, the SDK itself) was removed in 1.0. See the [current changelog](Changelog) and [Migrating to 1.0](Migrating-to-1.0).
 
 The complete per-release record is [`CHANGELOG.md` at core-v0.63.0](https://github.com/gripsack-dev/gripsack/blob/core-v0.63.0/CHANGELOG.md). Downloads are on the [releases page](https://github.com/gripsack-dev/gripsack/releases).
 

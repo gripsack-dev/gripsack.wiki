@@ -2,9 +2,9 @@
 
 Gripsack places your configuration files. It does not judge them. A broken `tmux.conf` or a `config.fish` with a syntax error is deployed as faithfully as a good one.
 
-Releases before 0.7 had file checks and configuration linters inside Gripsack. Both are gone. The application that reads a file is the only program that really knows whether the file is valid, and it nearly always has a way to say so. Use that, **before you commit**, so that a broken file never reaches a generation.
+Releases before 1.0 had file checks and configuration linters inside Gripsack. Both are gone. The application that reads a file is the only program that really knows whether the file is valid, and it nearly always has a way to say so. Use that, **before you commit**, so that a broken file never reaches a generation.
 
-> Written for Gripsack 0.7, which is in development. The checkers named here are examples: use the ones your applications have.
+> Written for Gripsack 1.0, which is in development. The checkers named here are examples: use the ones your applications have.
 
 ## A `check` recipe
 
@@ -123,4 +123,4 @@ Every linked file and every command returns to the previous generation in one st
 
 ## Why this is outside Gripsack
 
-A checker inside Gripsack would always know less than the application and would have to follow every release of every application. The rule of 0.7 is to keep the capability and put it in the right tool. See the [changelog](Changelog), [Migrating to 0.7](Migrating-to-0.7) and the [design history](Design-history).
+A checker inside Gripsack would always know less than the application and would have to follow every release of every application. The rule of 1.0 is to keep the capability and put it in the right tool. See the [changelog](Changelog), [Migrating to 1.0](Migrating-to-1.0) and the [design history](Design-history).

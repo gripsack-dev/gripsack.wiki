@@ -2,7 +2,7 @@
 
 One dotfiles repository can serve every machine you have: a work laptop, a virtual machine that is rebuilt every week, the computers at home. They are mostly the same and slightly different. This page is the full guide. The short version is [Several machines](https://gripsack.dev/start.html#several-machines) on the website, and the keys are in the [reference](https://gripsack.dev/reference.html#layers).
 
-> Written for Gripsack 0.7, which is in development. The design is the machines specification in [#517](https://github.com/gripsack-dev/gripsack/pull/517), accepted by the owner on 2026-12-04 (decisions D-0015 to D-0021). Everything below is illustrative: it is nobody's real repository, and the names, hosts and addresses are invented.
+> Written for Gripsack 1.0, which is in development. The design is the machines specification in [#517](https://github.com/gripsack-dev/gripsack/pull/517), accepted by the owner on 2026-12-04 (decisions D-0015 to D-0021). Everything below is illustrative: it is nobody's real repository, and the names, hosts and addresses are invented.
 
 ## The idea
 

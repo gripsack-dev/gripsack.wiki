@@ -1,12 +1,12 @@
 # Changelog
 
-What changes for you in each release. Design reasoning is in the [design history](Design-history). Releases before 0.7 are summarised in [Changelog, 0.50 to 0.63](Changelog-0.50-to-0.63).
+What changes for you in each release. Design reasoning is in the [design history](Design-history). Releases before 1.0 are summarised in [Changelog, 0.50 to 0.63](Changelog-0.50-to-0.63).
 
-## 0.7.0 (in development): one small file for project shells and the home directory
+## 1.0.0 (in development): one small file for project shells and the home directory
 
-Not released yet. This entry is the plan of record from the accepted [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491), tracked in [#470](https://github.com/gripsack-dev/gripsack/issues/470), and will be corrected against the release when it is tagged.
+Not released yet. This entry is the plan of record from the accepted [1.0 RFC](https://github.com/gripsack-dev/gripsack/pull/491), tracked in [#470](https://github.com/gripsack-dev/gripsack/issues/470), and will be corrected against the release when it is tagged.
 
-0.7.0 is the last breaking release. It fixes the `gripsack.toml` format, the `gripsack.lock` format, the command names, the state on disk and the deployment model; everything after it is additive. Nothing from an earlier release carries over. See [Migrating to 0.7](Migrating-to-0.7).
+1.0.0 is the last breaking release. It fixes the `gripsack.toml` format, the `gripsack.lock` format, the command names, the state on disk and the deployment model; everything after it is additive. Nothing from an earlier release carries over. See [Migrating to 1.0](Migrating-to-1.0).
 
 ### New
 
@@ -31,11 +31,11 @@ Not released yet. This entry is the plan of record from the accepted [0.7 RFC](h
 - **Commands renamed.** `build` is `sync`; `why-owns` is `status PATH`; `store-verify` is `doctor --store`; `--repo` is `-C`; `run ENV` and `shell ENV` take `-e ENV`; `generations --delete` is `gc --keep`.
 - **No runtime is provisioned.** `grip` reads the file itself. Deno is no longer downloaded or run.
 
-### Commands in 0.7.0
+### Commands in 1.0.0
 
 `init [--home]`, `check`, `lock`, `update`, `sync`, `run`, `shell`, `plan`, `apply [--take-over]`, `rollback`, `generations`, `status [PATH]`, `gc [--keep]`, `doctor [--store] [--repair]`, `self-update`. Options: `-C DIR`, `--home`, `--locked`, `--yes`.
 
-Planned, each additive: `grip add`, `grip remove` and `grip adopt` in 0.7.1; shell activation (`grip hook`, `grip env`) in 0.7.2; per-destination drift in `grip status` and `--json` everywhere in 0.7.3; the proved deployment model in 0.7.4.
+Planned, each additive: `grip add`, `grip remove` and `grip adopt` in 1.1; shell activation (`grip hook`, `grip env`) in 1.2; per-destination drift in `grip status` and `--json` everywhere in 1.3; the proved deployment model in 1.4.
 
 ### Removed
 
@@ -59,14 +59,14 @@ Planned, each additive: `grip add`, `grip remove` and `grip adopt` in 0.7.1; she
 | `pluginFetch` and `gripfetch` plugins | The built-in sources |
 | Explicit wheels in Conda environments | Conda packages in `with`, or `uv` inside the environment |
 | Pixi lock import | `conda:` tools with `with`, solved into `gripsack.lock` ([#472](https://github.com/gripsack-dev/gripsack/issues/472)) |
-| `grip adopt` | Returns in 0.7.1 |
+| `grip adopt` | Returns in 1.1 |
 | TLAPS proofs | The Lean proofs remain |
 
 Recipes for the replacements are on [Outside Gripsack](https://gripsack.dev/outside.html).
 
 ### Compatibility
 
-None, by decision. 0.7 does not read `gripsack.ts` or an earlier lock, and it refuses state written by an earlier release with one message that tells you to move it away and apply again. From 0.7.0 on, releases may add to the file, the lock, the commands and the state, and may not change or remove.
+None, by decision. 1.0 does not read `gripsack.ts` or an earlier lock, and it refuses state written by an earlier release with one message that tells you to move it away and apply again. From 1.0.0 on, releases may add to the file, the lock, the commands and the state, and may not change or remove.
 
 ## Earlier releases
 

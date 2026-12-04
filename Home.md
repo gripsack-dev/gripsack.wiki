@@ -18,6 +18,6 @@ This wiki holds everything else.
 | [Design history](Design-history) | Where the RFCs, decisions and reviews live |
 | [Changelog, 0.50 to 0.63](Changelog-0.50-to-0.63) | Release summaries from before the 1.0 simplification |
 
-> **Status.** Gripsack 1.0 is in development on the `release/0.7.0` branch. The last release is 0.63.0, which is configured with `gripsack.ts`. Pages here describe 1.0 unless they say otherwise. Design: the [1.0 RFC](https://github.com/gripsack-dev/gripsack/pull/491). Plan and progress: [#470](https://github.com/gripsack-dev/gripsack/issues/470).
+> **Status.** Gripsack 1.0 is in development on the `release/1.0.0` branch. The last release is 0.63.0, which is configured with `gripsack.ts`. Pages here describe 1.0 unless they say otherwise. Design: the [1.0 RFC](https://github.com/gripsack-dev/gripsack/pull/491). Plan and progress: [#470](https://github.com/gripsack-dev/gripsack/issues/470).
 
 Found a mistake? Open an [issue](https://github.com/gripsack-dev/gripsack/issues).

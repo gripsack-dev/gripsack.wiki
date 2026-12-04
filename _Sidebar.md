@@ -3,6 +3,8 @@
 - [Changelog](Changelog)
 - [Migrating to 0.7](Migrating-to-0.7)
 - [FAQ](FAQ)
+- [Multiple machines](Multiple-machines)
+- [Validating configs](Validating-configs)
 - [Operations](Operations)
 - [Guarantees](Guarantees)
 - [Design history](Design-history)

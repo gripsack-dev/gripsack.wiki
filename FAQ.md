@@ -48,7 +48,35 @@ There are none, and with one line per tool there is much less to repeat. If you 
 
 ## How do I handle machines that differ?
 
-Declare a named environment per machine, `[environments.laptop.tools]` and `[environments.laptop.files]`, and apply it by name (`grip apply laptop`). It is the default environment plus its additions, and the choice is remembered. There are no host conditions in the file.
+A machine is an environment you apply. The top-level tables and `home/` are what every machine has. `[environments.work]` adds a layer, a `home.work/` directory is laid over `home/`, and `extends = ["work", "wsl"]` builds a machine from several layers: the default, then the list as written, then the environment itself. A later layer wins by key, and layers add or replace but never remove. Apply by name once (`grip apply laptop`); a plain `grip apply` then stays on it, and `grip apply default` goes back. There are no host conditions in the file, and Gripsack never looks at the machine to decide. [Multiple machines](Multiple-machines) is the full guide.
+
+## Do I need a lock per machine?
+
+No. One `gripsack.lock` holds every tool of the file and names no machine. Each machine fetches only what its environment uses, and all of them get the same bytes.
+
+## My company only allows downloads from an internal mirror. Does that work?
+
+Yes. `[environments.work.mirrors]` maps URL prefixes, for example `"https://github.com/" = "https://artifactory.corp.example/github/"`. The rewrite happens when Gripsack fetches and nowhere else: the lock keeps the upstream URL and the digest, so a mirror can change where a download comes from and never what you get. Package indexes of uv, pip, npm or cargo are set in those tools' own configuration files, which are ordinary dotfiles under `home.work/`. See [Mirrors and corporate networks](Multiple-machines#mirrors-and-corporate-networks).
+
+## Where do secrets go?
+
+Not in the repository, the store or a generation. A hook of a layer asks `age`, `sops`, `pass` or your company's vault and writes the file itself. See [Secrets](Multiple-machines#secrets).
+
+## How do I see that I am inside `grip shell`?
+
+`grip shell` sets `GRIPSACK_SHELL` to the environment's name, with the project directory's name in front in a project (`api`, or `api:cpp`), and `GRIPSACK_ROOT` to the workspace root. Gripsack does not touch your prompt. With Starship, add this to `~/.config/starship.toml`:
+
+```toml
+[env_var.GRIPSACK_SHELL]
+format = "[🎒 $env_value]($style) "
+style  = "bold green"
+```
+
+In plain bash, put `PS1='${GRIPSACK_SHELL:+($GRIPSACK_SHELL) }'"$PS1"` in `~/.bashrc`.
+
+## Does Gripsack check my configuration files?
+
+No. File checks and configuration linters are gone in 0.7. Validate a file with the application's own checker before you commit it, in a `just check` recipe run through `grip run`, or as a Git pre-commit hook. [Validating configs](Validating-configs) has the recipes.
 
 ## Where do versions live?
 
@@ -60,7 +88,7 @@ A project is any directory with a `gripsack.toml`, found by walking up from wher
 
 ## What happens to a file I edit after it was deployed?
 
-It depends on its mode. A `link` (the default) points at read-only content, so you edit the source in your repository and apply. A `copy` is a real file: Gripsack notices the edit and leaves it alone on apply and on rollback. To keep the edit, copy it back into `home/` and apply (`grip adopt PATH` does this from 0.7.1). A `block` owns only the text between its markers.
+It depends on its mode. A `link` (the default) points at read-only content, so you edit the source in your repository and apply. A `copy` is a real file: Gripsack notices the edit and leaves it alone on apply and on rollback. To keep the edit, copy it back into `home/` and apply (`grip adopt PATH` does this from 0.7.1). A `block` owns only the text between its markers. A file holds one Gripsack block, whichever environment is applied.
 
 ## Something already exists at a destination. What now?
 

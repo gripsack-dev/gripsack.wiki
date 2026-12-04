@@ -18,7 +18,7 @@ Inside the state directory:
 |---|---|
 | `format` | `1`. State without it predates 0.7 and is refused with one message: move the directory away and apply again |
 | `store/` | Immutable objects named by SHA-256: tool trees, file contents, and files Gripsack displaced |
-| `generations/N/manifest` | Every destination of generation N with its mode, digest, executable bit and what it displaced; the generation's tools and hooks |
+| `generations/N/manifest` | Every destination of generation N with its mode, digest, executable bit and what it displaced; the generation's tools, hooks, environment name and download mirrors |
 | `generations/N/home/`, `bin/`, `session/` | Links into the store, derived from the manifest |
 | `current` | A link to one generation. Links in your home directory point through it |
 | `pending` | The generation being left while an apply is unfinished |
@@ -49,6 +49,8 @@ Download, archive and concurrency limits are not in the file, because a cloned p
 | `GITHUB_ENTERPRISE_TOKEN`, then `GH_ENTERPRISE_TOKEN` | Enterprise credentials, with `GH_HOST` or `GITHUB_HOST` naming the host |
 | `HTTPS_PROXY`, `NO_PROXY` | Proxy policy |
 | `SSL_CERT_FILE` | A corporate CA bundle |
+
+A company mirror is not a variable. It is a `mirrors` table in the home workspace's `gripsack.toml`, usually in the layer of the work machines: URL prefixes are rewritten when fetching, and the lock keeps the upstream URLs and digests. See [Mirrors and corporate networks](Multiple-machines#mirrors-and-corporate-networks).
 
 Tokens are never forwarded across hosts or from HTTPS to HTTP on a redirect. Gripsack does not read the `gh` credential store.
 
@@ -119,6 +121,6 @@ A hook runs after the new generation is current, when the hook is new or its scr
 
 ## Diagnosing
 
-- `grip check` validates the file and the lock offline and points at the offending line.
+- `grip check` validates the file and the lock offline, for every environment, and points at the offending line. It does not look inside your configuration files: see [Validating configs](Validating-configs).
 - `grip status` shows the home generation and the lock at a glance; `grip status PATH` says who owns a deployed path. Per-destination drift arrives in 0.7.3.
 - `grip doctor` checks the installation.

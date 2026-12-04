@@ -11,6 +11,8 @@ This wiki holds everything else.
 | [Changelog](Changelog) | What changed in each release, starting with 0.7 |
 | [Migrating to 0.7](Migrating-to-0.7) | 0.7 is a fresh start. What was removed and how to move over |
 | [FAQ](FAQ) | Short answers: scope, platforms, how it compares, common surprises |
+| [Multiple machines](Multiple-machines) | One repository for every machine: layers, `home.NAME/` overlays, mirrors and corporate networks, secrets, setting up a new or rebuilt machine, one lock |
+| [Validating configs](Validating-configs) | Checking configuration files before you commit them, with each application's own checker |
 | [Operations](Operations) | State on disk, settings and limits, network and tokens, logs, recovery |
 | [Guarantees](Guarantees) | What is proved, what is tested, what is assumed and what is not claimed |
 | [Design history](Design-history) | Where the RFCs, decisions and reviews live |

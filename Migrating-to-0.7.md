@@ -29,7 +29,7 @@ The new file is much smaller than the old one. The owner's dotfiles, 463 lines a
 | `{version}`, `{version.bare}`, `{target}` selectors | Globs: `asset = "fish-static-amd64-*.tar.xz"`, `path = "libflyline.so.*"` |
 | `environment(name, { packages, env })` | Top-level `[tools]` and `[env]` are the default environment. `[environments.NAME.tools]` and `[environments.NAME.env]` add to it, for `grip shell -e NAME` |
 | `profile(name, { files: [file({ source, destination })] })` | No table. Files under `home/` need no line; `[files]` holds the exceptions, keyed by destination. `grip apply` deploys the default environment, `grip apply NAME` a named one |
-| `symlinkTo`, `trackedCopyTo`, `managedBlock(path, marker)` | `"link"` (the default), `"copy"`, `"block"`. The marker is derived |
+| `symlinkTo`, `trackedCopyTo`, `managedBlock(path, marker)` | `"link"` (the default), `"copy"`, `"block"`. The marker is always `gripsack`, and a file holds one block |
 | `repoFile`, `repoTree` | The file's place under `home/`, or `{ link = "PATH" }`, `{ copy = "PATH" }`, `{ block = "PATH" }` for a source elsewhere in the repository |
 | `artifactFile`, `artifactTree` | `{ tool = "NAME" }`, optionally with `path = "GLOB"` |
 | One `file()` per command, symlinked into `~/.local/bin`; launchers | Nothing. Every command of every tool of the applied environment is linked into `~/.local/bin` |
@@ -60,9 +60,9 @@ The new file is much smaller than the old one. The owner's dotfiles, 463 lines a
 | `service(...)`, `grip up`, `grip down` | A `compose.yaml` under `home/`, or in the project. [Recipe](https://gripsack.dev/outside.html#services-with-compose) |
 | `schedule(...)`, `grip jobs` | systemd `.service` and `.timer` units deployed as `"copy"` files. [Recipe](https://gripsack.dev/outside.html#scheduled-jobs-with-systemd) |
 | `task(...)`, `grip task` | A `justfile` or `Makefile`, run through `grip run`. [Recipe](https://gripsack.dev/outside.html#tasks-with-just-or-make) |
-| Probes, `when`, `hasTag` | A [named environment per machine](https://gripsack.dev/outside.html#machines-that-differ), or [generate the file](https://gripsack.dev/outside.html#generated-configuration) |
-| Templates, literal content, file checks | A generator you run and commit; the application's own checker |
-| griplint packs | The tool's own checker, in a recipe or CI |
+| Probes, `when`, `hasTag` | A machine is an environment you apply, built from layers: [Multiple machines](Multiple-machines). Or [generate the file](https://gripsack.dev/outside.html#generated-configuration) |
+| Templates, literal content | A generator you run and commit. Per-machine files go in `home.NAME/` |
+| File checks, griplint packs | The application's own checker, run before you commit: [Validating configs](Validating-configs) |
 | `grip package` bundles | Share the repository and the lock |
 | `grip snapshot`, `grip diff`, saved plans | `grip plan` and `git diff` |
 | `pluginFetch` | The built-in sources: `github:`, `conda:`, `git:`, `url:`, `path:` |

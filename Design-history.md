@@ -28,6 +28,8 @@ An RFC records a design and why it was chosen. It is not a statement that the de
 | griplint, fetch plugins and package sharing leave | [#451](https://github.com/gripsack-dev/gripsack/issues/451), [#452](https://github.com/gripsack-dev/gripsack/issues/452), [#453](https://github.com/gripsack-dev/gripsack/issues/453) |
 | A real configuration converted to TOML: 463 lines as the first candidate, 61 in the final format | [The candidate](https://github.com/tknawara/dotfiles/tree/chore/toml-migration-candidate/proposals/toml); the final file is in the [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491) |
 | Release-file choice: `asset` globs and `[defaults] libc` | [#320](https://github.com/gripsack-dev/gripsack/issues/320) |
+| Several machines: a machine is an applied environment, `extends`, `home.NAME/`, the reserved name `default`, one block marker, one lock, download mirrors (D-0015 to D-0021, accepted 2026-12-04) | [#517](https://github.com/gripsack-dev/gripsack/pull/517); guide: [Multiple machines](Multiple-machines) |
+| The shell's name in the prompt: `GRIPSACK_SHELL` and `GRIPSACK_ROOT` | [#513](https://github.com/gripsack-dev/gripsack/issues/513) |
 | Pixi lock import leaves | [#472](https://github.com/gripsack-dev/gripsack/issues/472) |
 
 The principle behind all of them, in the owner's words: keep the capability, but put it in the right tool outside Gripsack instead of inside it as a subsystem.

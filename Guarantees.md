@@ -2,71 +2,93 @@
 
 Gripsack changes files you care about. This page says what protects them: what is proved, what is tested, what is assumed and what is not claimed. If a sentence here is not true of the released code, that is a bug.
 
-> Carried over from the 0.63 documentation and trimmed for 0.7, which is in development. The proof gate is unchanged by 0.7 except that the TLAPS proofs are deleted; the Lean proofs remain.
+> Written for Gripsack 0.7, which is in development, from the deployment model of the accepted [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491). 0.7 replaces the undo journal of 0.6x with a smaller model, so this page differs from the 0.63 documentation. Where a proof is planned and not yet done, it says so.
 
 ## The idea
 
-Decisions are separated from effects. A small kernel sees typed observations, not files: it decides whether an observed object may be replaced, which generation committed, and what may be deleted. It cannot establish that the host read the right object, that a sync reached the disk, or that another process stayed out of the way.
+The product was made easy to prove, instead of proving a complex product. Deployment is a store, one pointer and a small decision:
 
-| Layer | What lives there | How it is checked |
-|---|---|---|
-| Kernel | Decisions about commit, ownership, retention and lock publication | Lean 4 proofs over a translation of the shipped Rust |
-| Protocol | State machines for apply, rollback, recovery, GC, journaling and hooks | Proofs of ordering and of journal evidence surviving modeled crashes; crash-injection tests |
-| Host | Filesystem and process operations, locks, store formats | Persistence and fault-injection tests under stated filesystem assumptions |
-| Edge | Reading `gripsack.toml`, downloads, archives, Conda | Typed validation, hash-verified bytes, fuzzing |
-| Product | The `grip` commands | End-to-end tests against the real binary |
+1. **Store.** Every object is immutable and named by its SHA-256: tool trees, file contents, and files Gripsack displaced.
+2. **Generation.** One manifest: for each destination its mode, digest, executable bit and the digest of what it displaced, if anything. A generation never changes.
+3. **Pointer.** `current` is a link to one generation, replaced by one atomic rename.
+4. **Stable links.** A linked destination in your home directory points through `current`. Its target never changes, so switching generations switches every linked file and command in one rename, with no write in your home directory.
+5. **Converge.** What remains is links to add or remove, and `copy` and `block` content. Each destination is reconciled by one pure decision and one atomic step, and reconciling twice changes nothing.
 
 ## What apply does
 
-1. **Realize packages** into the read-only store. Content is verified, sealed and published by rename.
-2. **Journal** a durable run marker and, for each destination, its prior state and the intended change, before that destination is touched.
-3. **Write the destination** after a final re-check. If it no longer matches what was observed, stop instead of overwriting.
-4. **Flip `current`** with one atomic rename. This is the commit point.
-5. **Run hooks.** Hook failures are reported and never roll the committed generation back.
+1. **Stage.** Fill the store, write the generation, check every destination. If one holds a file Gripsack does not own, refuse now. Nothing outside the state directory has changed.
+2. **Commit.** Move `current`. From here the manifest it names is the only truth.
+3. **Converge.** Bring each destination in line with the manifest.
+4. **Run hooks** that are new or changed. Hook failures are reported and never undo the generation.
 
-Destination writes are not atomic across a whole profile: a program reading its configuration during step 3 can see one new file before its sibling.
+Recovery is "converge again". Rollback is "move the pointer to an older generation, converge". There is no undo journal, no capture of prior state and no cleanup order to get right.
+
+The decision for one destination, between the generation left (`from`) and the generation entered (`to`):
+
+| What is there | In `to` | Not in `to`, in `from` |
+|---|---|---|
+| Nothing | Install | Nothing to do |
+| Gripsack's own: the stable link, or bytes equal to `from`'s digest | Install `to` | Remove, and put back what `from` displaced |
+| Bytes equal to `to`'s digest, in any form | Install. Nothing can be lost: the bytes are in the store | |
+| Anything else | Leave it and report drift. With `--take-over`, move it into the store as displaced, then install | Leave it |
+
+**Displace, never destroy.** No step unlinks or overwrites user-visible bytes in place. An install into an occupied destination exchanges the new object in atomically and then examines what came out. If it is not what the decision expected, a concurrent writer raced the check: the object goes into the store as displaced and is reported.
 
 ## What is proved
 
-The release gate uses [Charon and Aeneas](https://github.com/AeneasVerif/aeneas) to translate the dependency-free Rust crate [`gripsack-kernel`](https://github.com/gripsack-dev/gripsack/tree/main/crates/gripsack-kernel) to Lean 4. It rejects drift from the checked-in translation, builds the [proofs](https://github.com/gripsack-dev/gripsack/tree/main/proofs), and audits their axioms. Deliberately broken variants of the kernel must fail their designated theorems.
+The release gate uses [Charon and Aeneas](https://github.com/AeneasVerif/aeneas) to translate the dependency-free Rust crate [`gripsack-kernel`](https://github.com/gripsack-dev/gripsack/tree/main/crates/gripsack-kernel) to Lean 4. It rejects drift from the checked-in translation, builds the [proofs](https://github.com/gripsack-dev/gripsack/tree/main/proofs), and audits their axioms.
 
-- **Commit classification.** After an interruption, recovery compares `current` with the previous and target selections recorded by the interrupted transaction. It is *committed* exactly when `current` equals the target, *uncommitted* exactly when the run was fresh with no `current` or `current` equals the previous selection, and *ambiguous* otherwise, which stops every further change. A higher generation number never grants authority; only identity does.
-- **Ownership and drift.** A whole-file write is authorized only over absence, over what Gripsack last wrote there, or over an object you explicitly took over. The switch is authorized only after every destination has settled.
-- **Managed blocks.** Replacing a block preserves every byte outside its markers. Applying the same block twice changes nothing. Removal requires the block to be intact.
-- **Rollback.** A restore installs the identity the target generation recorded (bytes and mode, or link target) from retained content, only over absence or Gripsack's own write. If the host cannot reproduce that identity, rollback refuses before the switch.
-- **Garbage collection.** GC refuses while recovery or hook delivery is pending. It never retires the current generation and deletes a store object only if no kept generation or recovery root names it.
-- **Journal order.** A record is staged, its file synced, its name published and its directory synced, in that order. A destination write is commanded only after the host acknowledges that the intent is durable.
-- **Crash evidence.** Before a journaled file is replaced, the run marker, the entry and the prior content are readable after process death and in every power-loss image the storage model allows. Recovery does not discard that evidence just because it sees a later edit.
-- **Hooks.** Before each hook the machine requires a durable start record and an observation that its generation is still current.
-- **Updates.** `grip update` writes a lock only when every selected package was checked, none failed and something changed.
+Four pure functions are the production code under proof: the decision table above, the managed-block splice, the retained set and deletion set of garbage collection, and generation numbering.
+
+In 0.7.0:
+
+- **Managed blocks: proved.** Installing or removing a block leaves every byte outside its markers unchanged.
+- **Garbage collection: proved** relative to the list of roots it is given. `grip gc` deletes no object that a kept generation, a displaced entry of one, or a listed running `grip run` or `grip shell` needs. Gathering that list is tested.
+- **Generation numbering: proved.** "Generation 7" means one thing forever.
+- **The decision table: checked by exhaustive enumeration**, not yet by proof.
+
+Planned for 0.7.4 ([#490](https://github.com/gripsack-dev/gripsack/issues/490)), without changing behaviour: a closed Lean model that contains the user and the crash as operations, and these theorems over every interleaving of apply, rollback, `gc`, edits by you or any application, and crashes:
+
+| | Statement |
+|---|---|
+| T1 Old or new | Every destination holds what the old generation put there, what the new one puts there, or something an edit put there. Never a partial write and never a third generation |
+| T2 Recovery | From any reachable state, converging every destination reaches a state where each one equals the new generation's entry or is reported as drifted. Doing it again changes nothing |
+| T3 Nothing silently lost | Whenever Gripsack replaces or removes an object at a destination, its bytes are in the store: under a kept generation, or as displaced and reported |
+| T4 Atomic switch | For a destination linked in both generations, the bytes read through it change exactly at commit |
+| T5 Collection is safe | `gc` deletes nothing reachable from a kept generation, a displaced entry or a running process |
+| T6 Blocks | Installing or removing a block leaves every byte outside it unchanged |
+| T7 Idempotence | Applying a manifest equal to the current one creates no generation and writes nothing |
 
 ## What is tested, not proved
 
-- **Crash safety end to end.** Tests run the kernel machines against a crash-injecting in-memory filesystem: interrupt a rollback, interrupt recovery again, then check that each destination holds its prior or its target. This exercises the composition for those runs. It is not a theorem about every crash history on a real disk.
-- **Directory changes.** The directory protocol is host code, checked by end-to-end tests.
-- **Content integrity.** Downloads are hashed and verified before extraction; the store is sealed read-only and published by rename.
+- **The driver.** The code that performs the renames is tested against the model by cutting it at every step.
+- **Reading `gripsack.toml`, the lock, inference, discovery and shell activation.** These get no proofs. The lock's digests are checked on every fetch, which is the guarantee.
+- **Content integrity.** Downloads are hashed and verified before extraction, and store objects are named by their hash.
+- **The product.** End-to-end tests run the real binary.
 
 ## What is assumed
 
-- `rename` within a directory is atomic and replaces the target.
-- File data is durable after `fsync` of the file, and a name after `fsync` of its parent directory.
-- A kill loses nothing already in the page cache. A power loss may lose any operations not yet made durable.
-- One Gripsack command at a time changes a home, enforced by an advisory lock.
+- `rename` and `renameat2` replace or exchange a name atomically within a filesystem.
+- Data is durable after `fsync` of the file and of its directory, and stage syncs before commit.
+- One Gripsack command at a time changes a home, enforced by a lock.
 - Equal SHA-256 digests mean equal bytes.
+- Only Gripsack writes under its state directory.
 - The translation tools and Lean's kernel are correct. Running the program adds the Rust compiler, Linux and the hardware.
 
-These hold for ordinary disk-backed Linux filesystems. On tmpfs a reboot discards everything. In WSL2, a mounted Windows volume (`/mnt/c`) does not give the same persistence or name matching as the guest filesystem.
+These hold for ordinary disk-backed Linux filesystems. A destination on a filesystem without atomic rename, such as a Windows volume mounted in WSL2 (`/mnt/c`), is deployed on a best-effort basis, and `grip status` says so.
 
 ## What is not claimed
 
-- **The external-writer window.** Another process can change a destination between Gripsack's final re-check and its rename. That edit can be lost.
-- **Effects outside managed files.** Hooks and the programs you deploy are not transactions. Rollback does not undo them.
-- **Liveness.** The proofs say what recovery may leave behind, not that it always completes.
-- **Tampering by the same user or by root** with the store, journals or records. `grip store-verify` can detect a changed payload after the fact.
+- **Effects outside managed files.** Hooks and the programs you deploy have arbitrary effects and no guarantee. Rollback does not undo them.
+- **Tampering by the same user or by root** with the state directory. `grip doctor --store` can detect a changed object after the fact.
+- **Secrecy.** The store is not a secret store.
 - **Other platforms.** Linux x86_64 and WSL2 only.
+
+Deleting the state directory loses the rollback history and the displaced files, and nothing else: tools come back from the lock, files from the workspace.
 
 ## Further reading
 
-- [Verified foundation RFC](https://github.com/gripsack-dev/gripsack/blob/main/docs/rfcs/2026-11-08-verified-foundation.md) and its tracking issue [#306](https://github.com/gripsack-dev/gripsack/issues/306)
+- The [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491): deployment model, Lean model, and what was removed from the kernel
+- [Verified foundation RFC](https://github.com/gripsack-dev/gripsack/blob/main/docs/rfcs/2026-11-08-verified-foundation.md): the rings, toolchain and gate, which stay
 - [Proof sources](https://github.com/gripsack-dev/gripsack/tree/main/proofs)
 - [Operations](Operations) for what to do after an interrupted apply

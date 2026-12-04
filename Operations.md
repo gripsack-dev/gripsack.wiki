@@ -2,41 +2,44 @@
 
 Where Gripsack keeps things, the knobs it has and what to do when something is stuck.
 
-> Written for Gripsack 0.7, which is in development, from the behaviour of 0.63. Details marked *(check)* depend on the final 0.7 implementation.
+> Written for Gripsack 0.7, which is in development, from the accepted [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491) and, for network and logs, the behaviour of 0.63. Details marked *(check)* depend on the final 0.7 implementation.
 
 ## State on disk
 
 | Path | Holds |
 |---|---|
-| `gripsack.toml`, `gripsack.lock` | Your declarations and pins, in your repository |
-| `~/.local/share/gripsack` | The store, generations, journals, locks and run logs |
+| `gripsack.toml`, `gripsack.lock` | What you want and the exact pins, in your repository |
+| `~/.config/gripsack` | The home workspace, usually a link to your dotfiles repository |
+| `~/.local/share/gripsack` | Gripsack's own state. `GRIPSACK_HOME` moves it |
 
-The state root is `$GRIPSACK_HOME` when set, otherwise `$XDG_DATA_HOME/gripsack`, otherwise `~/.local/share/gripsack`. Keep it private and intact:
+Inside the state directory:
 
-- The **store** holds verified package content, sealed read-only and published by rename. A half-downloaded archive never becomes a package.
-- A **generation** records the files, links and package roots of one apply. `current` selects one.
-- The **journal** records prior state before each destination is changed. Recovery reads it after an interruption.
+| Path | Holds |
+|---|---|
+| `format` | `1`. State without it predates 0.7 and is refused with one message: move the directory away and apply again |
+| `store/` | Immutable objects named by SHA-256: tool trees, file contents, and files Gripsack displaced |
+| `generations/N/manifest` | Every destination of generation N with its mode, digest, executable bit and what it displaced; the generation's tools and hooks |
+| `generations/N/home/`, `bin/`, `session/` | Links into the store, derived from the manifest |
+| `current` | A link to one generation. Links in your home directory point through it |
+| `pending` | The generation being left while an apply is unfinished |
+| `roots/` | What known projects and running `grip run` and `grip shell` processes still need. `grip gc` reads it |
 
-None of this is a cache. Reclaim space with `grip gc` (preview with `--dry-run`). Do not delete journals, manifests or store entries by hand.
+Links in your home directory point at `current/…` inside the state directory by absolute path. If you move the state directory, apply again.
 
-Command links point into the store by absolute path. If you move the state root, apply again.
+Deleting the state directory loses the rollback history and the displaced files, and nothing else: tools come back from the lock and files from the workspace. Do not delete parts of it by hand. Reclaim space with `grip gc` (preview with `--dry-run`; `--keep N` keeps fewer generations).
 
 ## Settings
 
-`[workspace.settings]` in `gripsack.toml`:
+`[home]` in the home workspace's `gripsack.toml`:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `keep_generations` | Unlimited | Generations kept before `grip gc` may reclaim older ones |
-| `acquisition_jobs` | `2` | Downloads at once *(check)* |
-| `download_limit_bytes` | 512 MiB | Largest download per payload *(check)* |
-| `expanded_limit_bytes` | 4 GiB | Largest unpacked size per payload *(check)* |
-| `archive_entry_limit` | 100000 | Most entries in one archive *(check)* |
-| `decoder_memory_bytes` | 128 MiB | Decompressor memory budget *(check)* |
+| `keep_generations` | `5` | Generations kept. `grip apply` prunes beyond it |
+| `exclude` | None | Globs under `home/` that are not deployed |
 
-Limits fail closed: exceeding one aborts that package and publishes nothing.
+`[defaults] libc` (`"musl"` or `"gnu"`, default `"musl"`) sets which kind of release file is preferred for the whole file. It only matters when a tool is locked.
 
-`[workspace.capture]` `exclude` lists paths Gripsack skips when it reads the repository. Entries are literal subtrees or globs with `*`, `?` and whole-component `**`. Git ignore rules are not consulted.
+Download, archive and concurrency limits are not in the file, because a cloned project must not be able to raise them. They are `GRIPSACK_*` environment variables *(check: the names are fixed with the 0.7.0 release)*. Limits fail closed: exceeding one aborts that tool and publishes nothing.
 
 ## Network
 
@@ -53,15 +56,17 @@ Tokens are never forwarded across hosts or from HTTPS to HTTP on a redirect. Gri
 
 Downloads are hashed into a private spool and verified before they are unpacked. Transient failures are retried a bounded number of times. Authentication, certificate and checksum failures are not retried.
 
-## Updating pins
+## Locking and updating
 
 ```sh
-grip update --check    # report only: exit 0 current, 1 changes, 2 could not finish
-grip update            # move every floating pin and write the lock
-grip update NAME       # move one package
+grip lock              # complete the lock: resolve tools that are new or whose line changed
+grip lock --check      # exit 1 if the lock would change
+grip update --check    # report what would move; exit 1 if anything would
+grip update            # move every pin and print name old → new
+grip update NAME       # move one tool
 ```
 
-Review the lock diff before you apply. An update never deploys files and never runs hooks.
+Any command that needs the lock completes it first and moves no existing pin. Pass `--locked` in CI to make that an error instead. Review the lock diff before you apply. Neither command deploys files or runs hooks. Exit status is 0 for success, 1 when a `--check` found a difference and 2 for anything else.
 
 ## Run logs
 
@@ -92,27 +97,28 @@ waiting for the gripsack lock (held by pid 4242: grip update)…
 
 ## After an interrupted apply
 
-The next apply or rollback reconciles first. It compares the `current` selection with the previous and target selections recorded in the journal:
+`grip apply` has three steps: stage (fill the store, write the generation, check every destination), commit (move `current`), converge (bring the destinations in your home directory in line).
 
-- **Not committed**: prior state is restored from the journal where that is safe. A destination you edited since the crash is kept, with a warning.
-- **Committed**: the switch landed. Cleanup finishes; the generation is not rolled back.
-- **Ambiguous**: it stops and changes nothing.
+- **Interrupted or refused before commit**: nothing outside the state directory has changed. Run the command again.
+- **Interrupted after commit**: the new generation is current. The next `grip` command finishes converging it; converging twice changes nothing. `grip rollback` is available afterwards.
 
-Recovery also refuses, keeping the journal, when it cannot tell what is at a destination, for example when a directory or a device now stands where the interrupted run wrote a file. The error names the destination. Move the obstacle aside and run the command again. Do not delete the journal to get unstuck. `grip gc` refuses while a journal is pending.
+There is no journal to keep or clear. A destination that holds something Gripsack does not recognise is left as it is and reported as drift. You then choose: leave it, make your version the source (`grip adopt PATH`, from 0.7.1), or `grip apply --take-over PATH`, which keeps your version in the store and puts it back on rollback.
+
+A destination on a filesystem without atomic rename, such as a Windows drive mounted in WSL2, is deployed on a best-effort basis, and `grip status` says so.
 
 ## Verifying the store
 
 ```sh
-grip store-verify            # re-hash everything kept; reports problems
-grip store-verify --repair   # remove corrupt entries so the next apply fetches them again
+grip doctor --store            # re-hash everything kept; reports problems
+grip doctor --store --repair   # drop corrupt entries so the next sync or apply fetches them again
 ```
 
 ## Hooks
 
-Hooks run after the new generation is current. A failing hook is reported and does not undo the generation. Delivery is recorded durably, so an interrupted hook can run again: write hooks that are safe to run twice. Hooks run with your privileges, and rollback does not undo what they did.
+A hook runs after the new generation is current, when the hook is new or its script, variables or tools changed, in name order. A failing hook is reported and does not undo the generation. A hook may run again after an interruption: write hooks that are safe to run twice. Hooks run with your privileges, and rollback does not undo what they did.
 
 ## Diagnosing
 
-- `grip doctor` checks the installation and reports bad recovery evidence without repairing it.
-- `grip why-owns PATH` says which profile owns a deployed path.
-- `grip check` validates the file and points at the offending line.
+- `grip check` validates the file and the lock offline and points at the offending line.
+- `grip status` shows the home generation and the lock at a glance; `grip status PATH` says who owns a deployed path. Per-destination drift arrives in 0.7.3.
+- `grip doctor` checks the installation.

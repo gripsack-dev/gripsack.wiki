@@ -2,45 +2,67 @@
 
 What changes for you in each release. Design reasoning is in the [design history](Design-history). Releases before 0.7 are summarised in [Changelog, 0.50 to 0.63](Changelog-0.50-to-0.63).
 
-## 0.7.0 (in development): one static file
+## 0.7.0 (in development): one small file for project shells and the home directory
 
-Not released yet. This entry is the plan of record from [#455](https://github.com/gripsack-dev/gripsack/issues/455) and will be corrected against the release when it is tagged.
+Not released yet. This entry is the plan of record from the accepted [0.7 RFC](https://github.com/gripsack-dev/gripsack/pull/491), tracked in [#470](https://github.com/gripsack-dev/gripsack/issues/470), and will be corrected against the release when it is tagged.
 
-0.7 is a breaking simplification. Gripsack keeps three things: pinned tools, named environments and owned files with plan, generations and rollback. Everything else is removed, and nothing from an earlier release carries over. See [Migrating to 0.7](Migrating-to-0.7).
+0.7.0 is the last breaking release. It fixes the `gripsack.toml` format, the `gripsack.lock` format, the command names, the state on disk and the deployment model; everything after it is additive. Nothing from an earlier release carries over. See [Migrating to 0.7](Migrating-to-0.7).
+
+### New
+
+- **One file format, two uses.** A `gripsack.toml` in a repository is a project: `grip shell` opens a shell with its tools and `grip run` runs one command, found by walking up from the current directory. The same file in the home workspace (`~/.config/gripsack`, set up by `grip init --home`) also deploys files into your home directory, with plan, generations and rollback. A project never writes to your home.
+- **One line per tool.** `ripgrep = "github:BurntSushi/ripgrep"`, `python = "conda:python@3.13"`, and `git:`, `url:` and `path:` sources. The release file, the archive root, the commands and what the binary needs from the machine are worked out when the tool is locked and written to the lock. Optional keys: `version`, `asset`, `bin`, `with`, `channels`, `glibc`.
+- **Choosing a release file.** A tool's `asset` takes an exact name or a glob. `[defaults] libc = "musl"` or `"gnu"` (default `"musl"`) switches the preference of the whole file in one line. Precedence: the tool's `asset`, then `[defaults] libc`, then the built-in order. When more than one file still fits, the lock fails and lists the candidates.
+- **`home/` mirrors `~`.** Every file under `home/` in the home workspace is linked at the same path under `~`. `[files]` holds only the exceptions, keyed by destination, with the modes `link` (default), `copy` and `block`.
+- **`gripsack.lock` is TOML**, one block per tool, with every URL and SHA-256, like `flake.lock`. `grip lock [--check]` completes it, `grip update [NAME…] [--check]` moves pins and prints `name old → new`, and `--locked` makes a needed change an error. Any command that needs the lock completes it first.
+- **A new deployment model.** An immutable store addressed by hash, one manifest per generation, and a `current` pointer replaced by one atomic rename. Links in your home directory point through `current`, so switching generations switches every linked file and command at once without writing in your home. Recovery is "converge again"; rollback is "move the pointer, converge". A file Gripsack replaces is displaced into the store, never destroyed, and comes back on rollback.
+- **Diagnostics that point at a line**, each with a code, the source line and what to do.
 
 ### Changed
 
-- **Configuration is `gripsack.toml`.** One static TOML file replaces `gripsack.ts`, the TypeScript SDK and `env.toml`. It has no includes, conditions, loops or variables. Unknown keys, duplicate names and dangling references are reported with the line in the file. ([#463](https://github.com/gripsack-dev/gripsack/issues/463))
-- **Hook bodies are files.** A hook names a script with `body_file`. The `` bash`…` `` and `` sh`…` `` literals are gone with the SDK.
+- **Configuration is `gripsack.toml`.** One static TOML file replaces `gripsack.ts`, the TypeScript SDK and `env.toml`. It has no includes, conditions, loops, variables or templates, and no version key. ([#463](https://github.com/gripsack-dev/gripsack/issues/463))
+- **Environments.** The top-level `[tools]` and `[env]` are the default environment. `[environments.NAME]` adds to it. `grip run` and `grip shell` take `-e NAME`; `grip apply NAME` deploys a named environment, which replaces profiles.
+- **Every command of every applied tool is a plain link in `~/.local/bin`.** There are no launchers and no `command_links` table. `bin = []` keeps a tool off the `PATH`.
+- **Hooks are script files.** `NAME = "script"` or `{ run = "script", env = { … } }` in `[hooks]`. The script's first line picks the interpreter. A hook runs after the generation is current, when it is new or changed, and may run again after an interruption.
+- **Generations are bounded.** `[home] keep_generations` defaults to 5, and `grip apply` prunes beyond it.
+- **Commands renamed.** `build` is `sync`; `why-owns` is `status PATH`; `store-verify` is `doctor --store`; `--repo` is `-C`; `run ENV` and `shell ENV` take `-e ENV`; `generations --delete` is `gc --keep`.
 - **No runtime is provisioned.** `grip` reads the file itself. Deno is no longer downloaded or run.
-- **`grip plan` is the review step.** There is no saved plan to apply later.
+
+### Commands in 0.7.0
+
+`init [--home]`, `check`, `lock`, `update`, `sync`, `run`, `shell`, `plan`, `apply [--take-over]`, `rollback`, `generations`, `status [PATH]`, `gc [--keep]`, `doctor [--store] [--repair]`, `self-update`. Options: `-C DIR`, `--home`, `--locked`, `--yes`.
+
+Planned, each additive: `grip add`, `grip remove` and `grip adopt` in 0.7.1; shell activation (`grip hook`, `grip env`) in 0.7.2; per-destination drift in `grip status` and `--json` everywhere in 0.7.3; the proved deployment model in 0.7.4.
 
 ### Removed
 
 | Removed | Use instead |
 |---|---|
 | TypeScript SDK, Deno, `gripsack.ts` | `gripsack.toml`. For programmatic authoring, generate the file |
-| Probes, `when`, `hasTag` | One profile per machine, or a generator |
-| Evaluation trust and approval | Nothing is evaluated |
-| `grip task` and the task graph | `just` or `make`, run with `grip run ENV -- just RECIPE` |
-| Docker services: `grip up`, `grip down`, `grip services` | A `compose.yaml` deployed as an ordinary file, run with Docker Compose |
-| Scheduled jobs: `grip jobs` | systemd `.service` and `.timer` units deployed as ordinary files |
+| Probes, `when`, `hasTag` | A named environment per machine (`grip apply laptop`), or a generator |
+| Evaluation trust and approval, `grip trust` | Nothing is evaluated |
+| Targets, host runtimes, requirements, layouts, archive roots, `{version}` selectors | Worked out when locking and recorded in the lock; globs |
+| Profiles and `command_links` | `grip apply [NAME]`; every exposed command is linked |
+| Templates, literal content, file checks | A generator you run and commit; the application's own checker |
+| Managed launchers | Plain links to the pinned executables |
+| The undo journal, prior capture and the hook ledger | Stage, commit, converge |
+| `grip task` and the task graph | `just` or `make`, run with `grip run -- just RECIPE` |
+| Docker services: `grip up`, `grip down`, `grip services` | A `compose.yaml` under `home/` or in the project, run with Docker Compose |
+| Scheduled jobs: `grip jobs` | systemd `.service` and `.timer` units deployed as `"copy"` files |
 | Package sharing: `grip package` | Share the repository and its `gripsack.lock` |
-| `grip snapshot`, `grip diff`, `grip diff-config`, saved plans | `grip plan`, and `git diff` on the file and the lock |
+| `grip snapshot`, `grip diff`, `grip diff-config`, saved plans, `plan --ir` | `grip plan`, and `git diff` on the file and the lock |
 | griplint configuration linters | The tool's own checker, in a recipe or in CI |
 | `pluginFetch` and `gripfetch` plugins | The built-in sources |
-| Explicit wheels in Conda environments | Conda packages |
+| Explicit wheels in Conda environments | Conda packages in `with`, or `uv` inside the environment |
+| Pixi lock import | `conda:` tools with `with`, solved into `gripsack.lock` ([#472](https://github.com/gripsack-dev/gripsack/issues/472)) |
+| `grip adopt` | Returns in 0.7.1 |
 | TLAPS proofs | The Lean proofs remain |
 
 Recipes for the replacements are on [Outside Gripsack](https://gripsack.dev/outside.html).
 
-### Kept
-
-Sources from GitHub releases, Git and Conda with the lock as the only pin. Profiles with symlinks, tracked copies, managed blocks and trees, and drift preserved. Hooks. Environments, `grip run` and `grip shell`. Generations, rollback, `gc`, `store-verify`, `adopt`, `update`, `doctor`, `why-owns` and `self-update`. The Lean-proved kernel and its release gate.
-
 ### Compatibility
 
-None, by decision. 0.7 does not read `gripsack.ts`, and it refuses state written by an earlier release with one message that tells you to start fresh.
+None, by decision. 0.7 does not read `gripsack.ts` or an earlier lock, and it refuses state written by an earlier release with one message that tells you to move it away and apply again. From 0.7.0 on, releases may add to the file, the lock, the commands and the state, and may not change or remove.
 
 ## Earlier releases
 
